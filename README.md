@@ -2,11 +2,11 @@
 
 This private dry-run repository is [postman-api-onboarding-demo](https://github.com/Vignesh-Nataraj/postman-api-onboarding-demo). It contains a manual GitHub Actions entry point for the payment refund OpenAPI spec, a documented lending-service adaptation, and a [10-slide presentation deck](presentation/cse-api-onboarding-demo-final.pptx) for a 30-minute customer discussion.
 
-> **Run status:** a manual dry run in an isolated personal Postman workspace imported the spec and one collection. It did not run the GitHub Actions workflow or create the action-managed baseline/smoke/contract collections, exports, monitors, or mocks. No request was sent to the example API hosts. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for observed results and remaining steps.
+> **Run status:** the Enterprise-trial service account successfully authenticated, and the workflow created the action-managed workspace and baseline, smoke, and contract collections. The run then stopped when GitHub rejected the repo-sync commit because the default `GITHUB_TOKEN` cannot create `.github/workflows/ci.yml`. The workflow now disables that optional generated CI file so repo sync can export assets with the available `contents: write` permission. No request was sent to the example API hosts. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for run evidence and remaining validation.
 
 ## How the workflow is designed
 
-Start it from **Actions → Onboard payment refund API → Run workflow**. It checks out the repository, resolves a short-lived Postman service token from `POSTMAN_API_KEY`, then calls the upstream `postman-cs/postman-api-onboarding-action`. That orchestrator chains workspace/spec/collection/environment bootstrap and repository sync. The checked-in spec is provided both as a raw HTTPS `spec-url` (the action runner must fetch it) and a local `spec-path` (for repository export/layout). The workflow grants content and Actions write permissions because repo sync can commit exports and generate CI configuration. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the preflight and artifact verification checklist.
+Start it from **Actions → Onboard payment refund API → Run workflow**. It checks out the repository, resolves a short-lived Postman service token from `POSTMAN_API_KEY`, then calls the upstream `postman-cs/postman-api-onboarding-action`. That orchestrator chains workspace/spec/collection/environment bootstrap and repository sync. The checked-in spec is provided both as a raw HTTPS `spec-url` (the action runner must fetch it) and a local `spec-path` (for repository export/layout). The workflow grants content and Actions write permissions. It disables optional generated CI workflow creation because GitHub rejected a `GITHUB_TOKEN` push to `.github/workflows/ci.yml`; generated asset exports can still be committed with contents permission. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the preflight and artifact verification checklist.
 
 The local composite starter had passed its local `spec-path` as `spec-url`; this is corrected. The example uses the orchestrator rather than duplicating its bootstrap and sync steps. It uses the current upstream v3 interface and service-token resolver documented in the upstream README; pin audited commit SHAs for production and check the exact release inputs before use.
 
@@ -36,13 +36,13 @@ The 60-day pilot should target the ~50 services through waves, not 50 bespoke en
 
 ## Run instructions and validation
 
-1. Activate the Enterprise trial and add `POSTMAN_API_KEY` as an Actions secret. If using the legacy documented workflow instead of the current service-token resolver, add a current `POSTMAN_ACCESS_TOKEN` too.
-2. Verify the workflow is allowed to use the public action and that its token can write repository contents/workflows.
-3. Run the workflow manually and inspect the Postman workspace and repository artifacts directly. Validate collections, environments, Spec Hub, generated CI, monitors, mock servers, links and run results individually.
+1. Activate the Enterprise trial, create a service-account API key, and store it as the `POSTMAN_API_KEY` Actions secret. If using the legacy documented workflow instead of the current service-token resolver, add a current `POSTMAN_ACCESS_TOKEN` too.
+2. Verify the workflow is allowed to use the public action and that its token can write repository contents. If generated CI is enabled, arrange a GitHub credential with workflow-file write permission.
+3. Run the workflow manually and inspect the Postman workspace and repository artifacts directly. Validate collections, environments, Spec Hub, exports, monitors, mock servers, links and run results individually. This demo workflow disables generated CI file creation due to the repository token limitation described above.
 4. Rerun once and record whether resources are updated or duplicated. The action's state and rerun behavior have not been established in this local environment.
 
 The hosted service URLs in sample specs use `example.com`; they are documentation fixtures, not working customer endpoints. A successful bootstrap is distinct from a successful live API smoke test.
 
 ## AI use
 
-AI assisted with inspection, workflow correction, adaptation analysis, runbook, scaling plan, and presentation drafting. The repository contents and exercise specs were inspected directly. The workflow has **not** been run against Postman from this environment, so AI-generated configuration has not been validated against a real workspace. No API key or access token was generated or exposed here.
+AI assisted with inspection, workflow correction, adaptation analysis, runbook, scaling plan, and presentation drafting. The repository contents and exercise specs were inspected directly. The workflow was run against the user's Postman trial workspace; initial credential and GitHub workflow-file permission failures were observed and documented. No API key or access token was read or exposed here.

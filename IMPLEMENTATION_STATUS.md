@@ -1,32 +1,35 @@
 # Implementation status
 
-## What is configured
+## Automated dry run
 
-`.github/workflows/onboard-payment-service.yml` is a manual GitHub Actions entry point for the payment refund OpenAPI spec. It calls the public Postman onboarding composite action, supplies the raw spec URL and the checked-in spec path separately, and grants the workflow the repository permissions needed for generated commits and workflow writes. The local starter composite action also had a wiring defect: it passed `spec-path` as `spec-url`; this is corrected.
+The private repository's manual workflow uses the payment refund OpenAPI spec. The workflow is based on the current `postman-api-onboarding-action@v3` and `postman-resolve-service-token-action@v2` path. `POSTMAN_API_KEY` is a GitHub Actions secret and its value has not been read or exposed here.
 
-The intended chain is onboarding orchestrator → bootstrap (workspace, Spec Hub, generated collections and environments) → repo sync (collection/environment exports and repository integrations such as generated CI, mock servers and monitors). The action documents those responsibilities. The generated smoke and contract collections are starting coverage derived from the contract; they do not prove authorization, business outcomes, data quality, or safe behavior of state-changing calls.
+Run #4 authenticated successfully with the `cse-demo-onboarding-ci` service account. Postman bootstrap completed and created a workspace plus baseline, smoke, and contract collections from the spec. The log also reported contract-analysis warnings: the `full_refund` example does not match its schema; OAuth/JWT behavior is not proven by generated checks; some declared 401 responses omit `WWW-Authenticate`; and the generated contract script exceeded its soft size advisory. These are review findings, not proof of live API behavior. No request was sent to the sample `example.com` API hosts.
 
-## Dry-run evidence in personal Postman
+Repo sync then failed while pushing the generated `.github/workflows/ci.yml`: GitHub rejected the default `GITHUB_TOKEN` because it does not have workflow-file write permission. The caller workflow already has `actions: write` and `contents: write`, but GitHub still requires a credential with workflow-file write access to create that file. The demo workflow now sets `generate-ci-workflow: 'false'` to avoid that optional file write while retaining asset exports and commits. Rerun and inspect actual outputs before claiming success.
 
-Using the logged-in Postman app, I created a separate workspace named **CSE Demo Dry Run — Payment Refund API**. Its People in this workspace view showed only the account owner. I imported the checked-in payment OpenAPI spec using Postman's built-in importer, disabled the optional Agent Mode setup that would send requests to the spec's example hosts, and confirmed that both the specification and a collection imported. The generated collection includes refund routes and a health-check route. I added a manual environment named **Dry Run — Placeholder UAT** with `baseUrl=NOT_CONFIGURED_NO_LIVE_ENDPOINT`. No API request was sent to the sample API hosts.
+The Postman workspace and collections may already exist from run #4. Before a rerun, inspect the Postman workspace list and run log for the workspace name/ID to ensure the action reuses the existing resources and does not create duplicates. If it created a workspace but lost the identifier when repo sync failed, pass the existing workspace ID to the action if supported by its documented inputs.
 
-This confirms that the supplied spec is accepted by Postman's importer and illustrates the catalog + collection shape. It is **not** the exercise's required automated run: this manual path did not generate separate baseline/smoke/contract collections, create the action-managed environment set, export JSON to GitHub, generate CI, or create/verify monitors and mocks. No real Postman API key was created or used, and no GitHub Actions workflow was run.
+## Earlier failures and corrections
 
-## Remaining requirements for the automated run
+- Runs #1 and #2 failed before job execution because `contents: write` was misindented in the workflow YAML. The indentation was corrected and pushed in commit `8c5d403`.
+- Run #3 reached the service-token resolver but failed because `POSTMAN_API_KEY` was a personal-user key. The secret was replaced with a service-account key after activating the Enterprise trial.
+- Run #4 resolved the service-account token and created the Postman assets, then encountered the GitHub workflow-file write restriction described above.
 
-The workflow is published in the user's private repository at https://github.com/Vignesh-Nataraj/postman-api-onboarding-demo. Its Actions secrets page is open with `POSTMAN_API_KEY` named but no value. The user must generate the Postman API key and enter it directly into that GitHub secret form; do not paste the key into chat. The current upstream v3 workflow resolves a service token from `POSTMAN_API_KEY`; the exercise's legacy instructions ask for a manually configured, session-scoped `POSTMAN_ACCESS_TOKEN` instead. Use the key resolver path currently checked into the workflow. A Postman trial and workspace-creation permission may be required for the full automation features. After the secret is added, run the workflow and inspect workspace, Spec Hub, generated collections and environments, exports, generated CI, monitor/mock resources, test results, and rerun behavior.
+## Manual Postman importer dry run
 
-The workflow points at the public exercise repository's raw spec. For a fork or customer repo, change that URL to the raw URL in the repo where the workflow runs. It uses the current upstream v3 interface and service-token resolver; pin both actions to audited commit SHAs before production use.
+In the logged-in Postman app, a separate workspace named **CSE Demo Dry Run — Payment Refund API** was created. The payment OpenAPI spec and one collection were imported; optional Agent Mode setup was disabled to avoid sending requests to example hosts. A manual environment named **Dry Run — Placeholder UAT** uses `baseUrl=NOT_CONFIGURED_NO_LIVE_ENDPOINT`. No sample API request was sent.
 
-## Preflight and validation after credentials are available
+This manual import is separate from the action-managed workspace and does not count as the required automated run.
 
-1. Confirm the Postman Enterprise trial is active.
-2. Add `POSTMAN_API_KEY` and a current `POSTMAN_ACCESS_TOKEN` as Actions secrets.
-3. Ensure the workflow token can write repository contents and workflows, and review organization policy for actions permissions.
-4. Run **Onboard payment refund API** from Actions.
-5. Validate artifacts directly: workspace name and ownership; spec version and endpoints in Spec Hub; baseline, smoke, and contract collections; environment variables without committed secrets; exported JSON under the repository; generated CI workflow; monitor target and schedule; and run links/results.
-6. Rerun and verify that the action updates/reuses the expected resources rather than creating accidental duplicate workspaces, monitors, or generated files. Record observed behavior; do not infer idempotence from a green job.
+## Remaining validation
 
-## First-spec review notes
+1. Commit and push the workflow change that disables generated CI-file creation, then rerun **Onboard payment refund API**.
+2. Verify the workspace, Spec Hub API, baseline/smoke/contract collections, and environments in Postman.
+3. Verify exported collection/environment JSON and any generated run artifacts in the GitHub repo.
+4. Inspect mock servers, monitors, workspace links, CI outputs, and test-result artifacts individually. The generated checks are derived from the spec and are not live endpoint tests.
+5. Check the new workspace/monitor count and rerun behavior to ensure resources are reused rather than duplicated.
 
-The payment spec is a suitable first workflow target because it represents Lambda/API Gateway and includes auth and refund business rules. It also has important edges for the pilot: null amount and partial refund examples, idempotency requirements, 180-day eligibility, five-refund maximum, and asynchronous status links. Generated contract checks can validate documented shape and response codes; the payment team must supply safe sandbox identities, valid seeded transactions, idempotency behavior, and non-production endpoints before meaningful writes or monitors can run.
+## Production considerations
+
+The action workflow uses public action tags; pin audited commit SHAs for production. Generated CI is disabled in this demo due to the GitHub token limitation; to enable it, supply a GitHub credential with workflow-file write permission through a supported secret input or create the CI workflow separately. The workflow uses the public exercise raw-spec URL; a fork/customer implementation should use the matching raw URL from the repo that owns the spec.

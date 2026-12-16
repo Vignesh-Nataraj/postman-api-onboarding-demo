@@ -34,6 +34,7 @@ jobs:
         uses: postman-cs/postman-api-onboarding-action@v3
         with:
           project-name: payment-refund-api
+          generate-ci-workflow: 'false'
           spec-url: https://raw.githubusercontent.com/postman-cs/cse-exercise/main/specs/payment-refund-api-openapi.yaml
           spec-path: specs/payment-refund-api-openapi.yaml
           domain: payments
