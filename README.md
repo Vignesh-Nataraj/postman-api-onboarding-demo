@@ -1,6 +1,6 @@
 # Postman API onboarding pilot
 
-This repository contains a manual GitHub Actions entry point for the payment refund OpenAPI spec, a documented lending-service adaptation, and a [10-slide presentation deck](presentation/cse-api-onboarding-demo-final.pptx) for a 30-minute customer discussion.
+This private dry-run repository is [postman-api-onboarding-demo](https://github.com/Vignesh-Nataraj/postman-api-onboarding-demo). It contains a manual GitHub Actions entry point for the payment refund OpenAPI spec, a documented lending-service adaptation, and a [10-slide presentation deck](presentation/cse-api-onboarding-demo-final.pptx) for a 30-minute customer discussion.
 
 > **Run status:** a manual dry run in an isolated personal Postman workspace imported the spec and one collection. It did not run the GitHub Actions workflow or create the action-managed baseline/smoke/contract collections, exports, monitors, or mocks. No request was sent to the example API hosts. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for observed results and remaining steps.
 
