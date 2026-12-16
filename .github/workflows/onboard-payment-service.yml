@@ -1,0 +1,44 @@
+name: Onboard payment refund API
+
+on:
+  workflow_dispatch:
+    inputs:
+      requester_email:
+        description: Requester for audit context
+        required: false
+        type: string
+
+permissions:
+  actions: write
+      contents: write
+
+concurrency:
+  group: postman-onboard-payment-refund
+  cancel-in-progress: false
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Resolve Postman service token
+        id: postman-token
+        uses: postman-cs/postman-resolve-service-token-action@v2
+        with:
+          postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
+          postman-region: us
+
+      - name: Onboard payment refund API
+        uses: postman-cs/postman-api-onboarding-action@v3
+        with:
+          project-name: payment-refund-api
+          spec-url: https://raw.githubusercontent.com/postman-cs/cse-exercise/main/specs/payment-refund-api-openapi.yaml
+          spec-path: specs/payment-refund-api-openapi.yaml
+          domain: payments
+          requester-email: ${{ inputs.requester_email }}
+          postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
+          postman-access-token: ${{ steps.postman-token.outputs.token }}
+          postman-team-id: ${{ steps.postman-token.outputs.team-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
